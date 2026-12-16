@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scent Metaball · Koku karışımı mekanları · WebXR</title>
+<link rel="icon" href="data:,">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>
+:root{--ink:#eeeaff;--mut:#a9a2d6;--card:rgba(16,14,36,.84);--line:rgba(238,234,255,.2);--acc:#ffe066}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#0b0d24;color:var(--ink);font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ui{position:fixed;z-index:5;top:calc(12px + env(safe-area-inset-top,0px));left:12px;width:330px;max-height:calc(100% - 24px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;backdrop-filter:blur(8px)}
+h1{font-size:17px;margin:0}
+.sub{font-size:11px;color:var(--mut);margin:2px 0 10px}
+.g{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:12px 0 6px;border-top:1px solid var(--line);padding-top:10px}
+.btns{display:flex;gap:6px;margin-bottom:6px}
+button{flex:1;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);border-radius:10px;padding:6px 8px;font:600 12px system-ui,sans-serif;cursor:pointer;min-height:36px}
+button:hover:not(:disabled),button.on{border-color:var(--acc);background:rgba(255,224,102,.16)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.big{min-height:42px;font-size:13px;background:rgba(255,224,102,.2);border-color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.sl{margin:6px 0 10px}.sl label{display:flex;align-items:center;gap:8px;font-weight:700}.sl label b{margin-left:auto;font-weight:600;color:var(--mut);font-size:11px}
+.sw{width:12px;height:12px;border-radius:50%}
+.sl input{width:100%;accent-color:var(--acc);margin:4px 0 2px}
+.eff{height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}.eff i{display:block;height:100%;background:var(--acc);opacity:.7}
+#presets{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}#presets button{min-height:32px;font-size:11px;padding:4px}
+.bar{display:flex;align-items:center;gap:8px;margin:4px 0}.bar span{width:84px;font-size:12px}.bar .t{flex:1;height:10px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden}.bar .t i{display:block;height:100%;width:0;transition:width .3s}.bar b{width:34px;text-align:right;font-size:12px}
+#state{font-weight:700;margin:6px 0 2px}
+#touch{font-size:12px;color:var(--acc);min-height:18px}
+#message{font-size:11.5px;margin:6px 0}#message.err{color:#ff9a8a;font-weight:700}
+#where{font-size:11px;color:var(--mut)}
+.k{font-size:11px;line-height:1.5;color:var(--mut)}.k b{color:var(--ink)}
+.help{font-size:11px;line-height:1.5;margin:4px 0 0;padding-left:16px;color:var(--mut)}.help b{color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:11px;margin-top:4px}td,th{padding:3px 4px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mut);font-weight:600}
+.lab{position:fixed;left:0;top:0;font-size:11px;font-weight:700;color:#fff;background:rgba(16,14,36,.7);border:1px solid var(--line);border-radius:99px;padding:3px 9px;pointer-events:none;white-space:nowrap}
+#hud{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:6;background:rgba(16,14,36,.8);border:1px solid var(--line);border-radius:14px;padding:8px 16px;font-size:14px;text-align:center}#hud span{font-size:12px;color:var(--mut)}
+#cam{position:fixed;right:12px;bottom:12px;width:min(260px,36vw);aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:#000;border:1px solid var(--acc);z-index:6}
+#cam[hidden]{display:none}
+#video,#overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#cam-gesture{position:absolute;left:8px;bottom:8px;padding:3px 9px;border-radius:99px;background:rgba(0,0,0,.65);color:var(--acc);font-weight:700;font-size:11px}
+@media(max-width:760px){#ui{top:auto;bottom:8px;left:8px;right:8px;width:auto;max-height:50%}}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="ui">
+  <h1>Scent Metaball</h1>
+  <div class="sub">6 toplu metaball, ortadan kesilmiş: perdelerden, üstü kapalı bir labirent. Nane · lavanta · adaçayı karışımları. Student_A EEG verisinden; karışımlar tahmin.</div>
+
+  <div class="g" style="margin-top:4px">Koku karıştırıcı (VR'da sol elinde)</div>
+  <div id="mix"></div>
+  <div id="presets"></div>
+
+  <div class="g">Beyin (tahmin)</div>
+  <div class="bar"><span>Dikkat</span><div class="t"><i id="att" style="background:#ffd166"></i></div><b id="attv">–</b></div>
+  <div class="bar"><span>Meditasyon</span><div class="t"><i id="med" style="background:#8ecbff"></i></div><b id="medv">–</b></div>
+  <div id="bwhere" class="k"></div>
+  <div id="state"></div>
+  <div id="touch"></div>
+
+  <div class="g">VR · el takibi · yürüme</div>
+  <div class="btns"><button id="vr" class="big" type="button" disabled>VR kontrol ediliyor…</button></div>
+  <div class="btns"><button id="mo" class="on" type="button">Genel bakış</button><button id="mw" type="button">Yürü (1. şahıs)</button><button id="go" type="button">Odaya git</button></div>
+  <div class="btns"><button id="camstart" type="button">Kamerayı aç (el)</button><button id="camstop" type="button" disabled>Kamerayı kapat</button><button id="mute" type="button">🔊 Ses açık</button></div>
+  <div id="message" role="status" aria-live="polite">Yükleniyor…</div>
+  <div id="where"></div>
+  <label style="display:flex;gap:8px;align-items:center;font-size:12px;margin:4px 0"><input type="checkbox" id="walls" checked> Perdeler engellesin (kapılardan geç)</label>
+  <label style="display:flex;gap:8px;align-items:center;font-size:12px;margin:4px 0"><input type="checkbox" id="roof" checked> Üstü kapalı (perde çatı)</label>
+  <ul class="help">
+    <li><b>Perdeye tıkla / parmakla dokun</b>: perde dalgalanır, o noktadaki kokunun partikülleri yayılır.</li><li>Yürüdükçe <b>dikkat ve meditasyon</b> bulunduğun yerdeki koku karışımına göre değişir; perdeler de buna göre salınır (dikkat → hızlı, meditasyon → yumuşak ve geniş).</li><li>Her halkada 2 kapı var; kapılar katman katman döner.</li>
+    <li><b>Başparmak + işaret</b>: yürü · <b>+ serçe</b>: sağa · <b>+ yüzük</b>: sola dön</li>
+    <li><b>VR</b>: sol elini kaldır → koku ekranı; sağ işaret parmağınla kaydır, odaya git.</li>
+    <li>Klavye (Yürü): W/S, A/D, Shift · R = odaya git · sürükle: bak</li>
+  </ul>
+
+  <div class="g">Katmanlar ve çaplar</div>
+  <table>
+    <tr><th></th><th>Katman (algı × miktar)</th><th>Çap (yayılım)</th><th>Açılış / kalış</th></tr>
+    <tr><td>Nane</td><td>6 · en yoğun</td><td>en dar</td><td>yavaş / en uzun</td></tr>
+    <tr><td>Lavanta</td><td>5</td><td>orta</td><td>orta / orta</td></tr>
+    <tr><td>Adaçayı</td><td>4 · en seyrek</td><td>en geniş</td><td>hızlı / çabuk söner</td></tr>
+  </table>
+  <div class="k" style="margin-top:6px"><b>Katman sayısı</b> = koku miktarı × algılanan baskınlık: nane serinlik reseptörünü (TRPM8) de uyarır, güçlü koku zayıfı bastırır. Kaydırıcıyı azaltınca katmanlar azalır. <b>Çap</b> = fiziksel yayılım, koku yayıldıkça büyür: buharlaşma testinde nane en yavaş kütle kaybeden, lavanta ~3 kat, adaçayına benzeyen biberiye ~11 kat hızlı. <b>Sönme</b> = EEG: adaçayı ve lavanta ilk 20 sn'de yükselip düşüyor, nane sabit. Kayıtta koku işaretleri olmadığı için 4 eşit parçaya bölündü; farklar istatistiksel olarak anlamlı değil — tasarım eğilimi olarak kullanıldı.</div>
+</div>
+<div id="hud" hidden></div>
+<div id="cam" hidden><video id="video" playsinline muted></video><canvas id="overlay"></canvas><div id="cam-gesture">STOP</div></div>
+<script type="module" src="./js/main.js"></script>
+</body></html>
